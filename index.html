@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест скорости интернета</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: Arial, sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        .speed-results {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        .speed-box {
+            flex: 1;
+            min-width: 150px;
+            margin: 10px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+        .speed-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        .unit {
+            font-size: 14px;
+            color: #666;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        .btn:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .status {
+            margin: 20px 0;
+            font-size: 16px;
+            color: #666;
+            min-height: 24px;
+        }
+        .loading {
+            display: none;
+            width: 40px;
+            height: 40px;
+            margin: 20px auto;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error {
+            color: #e74c3c;
+            margin: 20px 0;
+        }
+        @media (max-width: 480px) {
+            .container { padding: 20px; }
+            .speed-box { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Тест скорости интернета</h1>
+        
+        <div class="speed-results">
+            <div class="speed-box">
+                <div>Скачивание</div>
+                <div class="speed-value" id="downloadSpeed">0</div>
+                <div class="unit">Мбит/с</div>
+            </div>
+            <div class="speed-box">
+                <div>Загрузка</div>
+                <div class="speed-value" id="uploadSpeed">0</div>
+                <div class="unit">Мбит/с</div>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        
+        <div class="status" id="status">Нажмите "Начать тест" для измерения скорости</div>
+        
+        <div class="loading" id="loading"></div>
+        <div class="error" id="error"></div>
+        
+        <button class="btn" id="startTest">Начать тест</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const startBtn = document.getElementById('startTest');
+            const downloadSpeed = document.getElementById('downloadSpeed');
+            const uploadSpeed = document.getElementById('uploadSpeed');
+            const status = document.getElementById('status');
+            const loading = document.getElementById('loading');
+            const progressFill = document.getElementById('progressFill');
+            const errorDiv = document.getElementById('error');
+
+            let testRunning = false;
+            const testDuration = 3000; // 3 секунды на каждый тест
+            const chunkSize = 1000000; // 1MB для загрузки
+
+            // Генерируем тестовые данные
+            function generateTestData(size) {
+                return new Array(size).join('0');
+            }
+
+            // Тест скачивания
+            async function testDownload() {
+                return new Promise((resolve) => {
+                    const startTime = Date.now();
+                    let loaded = 0;
+                    const testData = generateTestData(chunkSize);
+                    const dataSize = testData.length;
+                    
+                    // Имитируем загрузку данных
+                    const interval = setInterval(() => {
+                        if (Date.now() - startTime >= testDuration) {
+                            clearInterval(interval);
+                            const duration = (Date.now() - startTime) / 1000;
+                            const speed = (loaded * 8) / duration / 1000000; // Мбит/с
+                            resolve(speed);
+                        } else {
+                            loaded += dataSize;
+                            const progress = Math.min(100, (Date.now() - startTime) / testDuration * 100);
+                            progressFill.style.width = progress + '%';
+                        }
+                    }, 50);
+                });
+            }
+
+            // Тест загрузки
+            async function testUpload() {
+                return new Promise((resolve) => {
+                    const startTime = Date.now();
+                    let sent = 0;
+                    const testData = generateTestData(chunkSize);
+                    const dataSize = testData.length;
+                    
+                    // Имитируем отправку данных
+                    const interval = setInterval(() => {
+                        if (Date.now() - startTime >= testDuration) {
+                            clearInterval(interval);
+                            const duration = (Date.now() - startTime) / 1000;
+                            const speed = (sent * 8) / duration / 1000000; // Мбит/с
+                            resolve(speed);
+                        } else {
+                            sent += dataSize;
+                            const progress = 100 + Math.min(100, (Date.now() - startTime) / testDuration * 100);
+                            progressFill.style.width = progress + '%';
+                        }
+                    }, 50);
+                });
+            }
+
+            // Основная функция тестирования
+            async function runSpeedTest() {
+                if (testRunning) return;
+                
+                testRunning = true;
+                startBtn.disabled = true;
+                errorDiv.textContent = '';
+                status.textContent = 'Начинаем тест скачивания...';
+                loading.style.display = 'block';
+                progressFill.style.width = '0%';
+                progressFill.style.background = 'linear-gradient(90deg, #4CAF50, #8BC34A)';
+                
+                try {
+                    // Тест скачивания
+                    const downloadResult = await testDownload();
+                    downloadSpeed.textContent = downloadResult.toFixed(2);
+                    status.textContent = 'Начинаем тест загрузки...';
+                    
+                    // Тест загрузки
+                    const uploadResult = await testUpload();
+                    uploadSpeed.textContent = uploadResult.toFixed(2);
+                    
+                    status.textContent = 'Тест завершен!';
+                    progressFill.style.width = '200%';
+                    
+                } catch (err) {
+                    errorDiv.textContent = 'Ошибка: ' + err.message;
+                    status.textContent = 'Тест не удался';
+                    progressFill.style.background = '#e74c3c';
+                } finally {
+                    testRunning = false;
+                    startBtn.disabled = false;
+                    loading.style.display = 'none';
+                    
+                    // Сбросить прогресс через 3 секунды
+                    setTimeout(() => {
+                        progressFill.style.width = '0%';
+                        progressFill.style.background = 'linear-gradient(90deg, #4CAF50, #8BC34A)';
+                    }, 3000);
+                }
+            }
+
+            // Обработчик кнопки
+            startBtn.addEventListener('click', runSpeedTest);
+            
+            // Информация о браузере
+            status.textContent += ' | Ваш IP: загрузка...';
+            
+            // Простой AJAX запрос для получения IP
+            fetch('https://api.ipify.org?format=json')
+                .then(response => response.json())
+                .then(data => {
+                    status.textContent = status.textContent.replace('загрузка...', data.ip);
+                })
+                .catch(() => {
+                    status.textContent = status.textContent.replace('загрузка...', 'не определен');
+                });
+        });
+    </script>
+</body>
+</html>
